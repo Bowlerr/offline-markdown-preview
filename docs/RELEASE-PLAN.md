@@ -1,6 +1,6 @@
 # Release delivery record
 
-Latest cycle (November 16, 2026): **0.5.5 is verified and published on GitHub; Marketplace and Open VSX publication awaits publisher access.** Resume the same canonical release artifact before starting another version.
+Latest cycle (December 14, 2026): **0.5.6 addresses new dependency advisories and has passed local verification; remote release gates are pending.** Publish its verified canonical GitHub artifact to Marketplace and Open VSX when publisher access is available. This security patch supersedes the pending 0.5.5 registry upload; preserve the existing 0.5.5 tag and asset.
 
 ## Objective and selected scope
 
