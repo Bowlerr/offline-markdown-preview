@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.6
+
+- Update the bundled DOMPurify sanitizer to 3.5.1, including the latest upstream security fixes
+- Update the development-only cross-spawn dependency to 7.1.2 to address Windows command-injection advisories
+
 ## 0.5.5
 
 - Add cancellable PDF export progress and a shared 90-second deadline for local browser rendering
