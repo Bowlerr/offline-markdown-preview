@@ -17,6 +17,9 @@
     "url": "https://github.com/Bowlerr/offline-markdown-preview/issues"
   },
   "homepage": "https://github.com/Bowlerr/offline-markdown-preview#readme",
+  "sponsor": {
+    "url": "https://github.com/sponsors/Bowlerr"
+  },
   "icon": "images/icon.png",
   "galleryBanner": {
     "color": "#092549",

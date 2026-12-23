@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a Sponsor link to the Marketplace page and the extension's page in VS Code
+
 ## 0.5.6
 
 - Update the bundled DOMPurify sanitizer to 3.5.1, including the latest upstream security fixes
