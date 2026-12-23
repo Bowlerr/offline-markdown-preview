@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.7
 
 - Add a Sponsor link to the Marketplace page and the extension's page in VS Code
 
