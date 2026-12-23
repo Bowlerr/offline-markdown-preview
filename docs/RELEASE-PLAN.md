@@ -1,6 +1,6 @@
 # Release delivery record
 
-Latest cycle (December 14, 2026): **0.5.6 is verified and published on GitHub; Marketplace and Open VSX publication awaits publisher access.** Resume its existing canonical artifact using the handoff below. This security patch supersedes the pending 0.5.5 registry upload; preserve all historical tags and assets.
+Latest release (December 23, 2026): **0.5.7 is published on GitHub, the Marketplace and Open VSX.** It includes every change from 0.5.5 and 0.5.6, which were never uploaded to the stores. Do not upload those two files now. The latest fortnightly cycle was December 14, 2026. Preserve all historical tags and assets.
 
 ## Objective and selected scope
 
@@ -147,6 +147,8 @@ Initial checks found no publisher PAT environment variables or legacy credential
 
 ### 0.5.5 verified release and publication handoff
 
+**Superseded on December 23, 2026.** 0.5.7 is in both stores and includes these changes. Do not upload the 0.5.5 file or rerun its store jobs. The steps below are kept as a record.
+
 - [PR #15](https://github.com/Bowlerr/offline-markdown-preview/pull/15) merged after both final [PR CI](https://github.com/Bowlerr/offline-markdown-preview/actions/runs/43844990438) and [branch CI](https://github.com/Bowlerr/offline-markdown-preview/actions/runs/43844979645) passed. Independent reviews found no unresolved defects. Release source and immutable tag: `84a2c06c8182f98573e54dcf2cd3239055918be5` (tree `5a222c600baf96523479a79f430c31b428830108`).
 - [Post-merge CI](https://github.com/Bowlerr/offline-markdown-preview/actions/runs/43845786688) and every verification job in the [release workflow](https://github.com/Bowlerr/offline-markdown-preview/actions/runs/43845786694) passed on all three operating systems and both VS Code targets. Unix unit runs pass 169 tests; Windows passes the applicable tests with the four POSIX-specific cases skipped.
 - [GitHub release 0.5.5](https://github.com/Bowlerr/offline-markdown-preview/releases/tag/0.5.5) is published. Its four changelog entries are followed by the required Marketplace and Open VSX installation links.
@@ -187,6 +189,8 @@ Candidate evidence:
 
 ### 0.5.6 verified release and publication handoff
 
+**Superseded on December 23, 2026.** 0.5.7 is in both stores and includes these changes. Do not upload the 0.5.6 file or rerun its store jobs. The steps below are kept as a record.
+
 - [PR #18](https://github.com/Bowlerr/offline-markdown-preview/pull/18) merged after final [PR CI](https://github.com/Bowlerr/offline-markdown-preview/actions/runs/49296652907) and [branch CI](https://github.com/Bowlerr/offline-markdown-preview/actions/runs/49296642340) passed. Independent review covered all five changed files, including the lockfile. A stale lead-status instruction found during review was corrected before merge. There are no unresolved code findings.
 - Release source and immutable tag: `243704944d675409f0b1fcfa78324e68a26fd3c3`, tree `f9784a5e14edc6fe0ce1236f5928364f868bc40e`. All three OS checks and both actual VS Code suites passed in [post-merge CI](https://github.com/Bowlerr/offline-markdown-preview/actions/runs/49297595179) and the [release workflow](https://github.com/Bowlerr/offline-markdown-preview/actions/runs/49297595404).
 - [GitHub release 0.5.6](https://github.com/Bowlerr/offline-markdown-preview/releases/tag/0.5.6) is published. Its two changelog entries end with the required Marketplace and Open VSX installation links. The tag and release target match the verified source revision.
@@ -195,4 +199,13 @@ Candidate evidence:
 - Configure the two repository Actions secrets with the existing publisher's scoped credentials, then rerun the failed jobs from release workflow `49297595404`. Alternatively, upload the exact canonical download through authorized personal publisher sessions. Do not dispatch a new release workflow at a later documentation commit, rebuild the VSIX, or replace the tag/asset. Verify both public versions and downloaded SHA-256 values against the canonical file before marking publication complete.
 - Context7 supplied current DOMPurify sanitization and publishing guidance. It had no matching cross-spawn package documentation; the [official 7.1.2 release](https://github.com/moxystudio/node-cross-spawn/releases/tag/v7.1.2), installed source, and upstream advisories supplied that compatibility evidence.
 
-The original workspace remains unchanged apart from the user's pre-existing `.nvmrc` modification. The next cycle should resume 0.5.6 publication when access is available and reassess the documented development-tool updates; no further version bump is needed for this authentication-only recovery.
+The original workspace remains unchanged apart from the user's pre-existing `.nvmrc` modification. The next cycle should reassess the documented development-tool updates.
+
+## Sponsor link release: December 23, 2026 — 0.5.7
+
+This release adds the GitHub Sponsors link to the extension manifest, and a funding file for the repository page. Compared with the 0.5.6 package, only `package.json`, `extension.vsixmanifest` and the changelog differ.
+
+- [PR #20](https://github.com/Bowlerr/offline-markdown-preview/pull/20) merged as `36edc8a2d86b38ff0787995a5b9de470bd2fd258`. All three OS checks and both VS Code E2E suites passed in the [release run](https://github.com/Bowlerr/offline-markdown-preview/actions/runs/51390152104).
+- [GitHub release 0.5.7](https://github.com/Bowlerr/offline-markdown-preview/releases/tag/0.5.7) was published at `2026-12-23T17:11:18Z`. Canonical VSIX: 3,225,990 bytes, 21 files; SHA-256 `5ad77e4acc3e25b79ed1d7b02f1cd0885cd2bf0e158ba3f7e9f87be8c4d404cc`. Every uncompressed payload matches the locally tested candidate.
+- [Marketplace](https://marketplace.visualstudio.com/items?itemName=bowlerr.offline-markdown-preview) and [Open VSX](https://open-vsx.org/extension/bowlerr/offline-markdown-preview) both report latest version 0.5.7 with the Sponsor link. Marketplace published at `2026-12-23T17:46:24.947Z`; Open VSX published at `2026-12-23T17:39:06.445014Z`. Both public downloads have the same SHA-256 as the GitHub release.
+- The release run is marked failed only because its two store jobs have no publisher tokens. The canonical file was uploaded with `vsce publish --packagePath` and `ovsx publish` instead.
