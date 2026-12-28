@@ -1,4 +1,8 @@
-# Offline Markdown Preview
+{
+  "offlineMarkdownViewer.preview.autoOpen": false,
+  "offlineMarkdownViewer.preview.showFrontmatter": true,
+  "offlineMarkdownViewer.preview.customCssPath": ".vscode/markdown-preview.css"
+}# Offline Markdown Preview
 
 ![Offline Markdown Preview](images/banner.png)
 
