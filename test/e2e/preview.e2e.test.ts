@@ -4,6 +4,14 @@ import { join } from 'node:path';
 import { expect, test } from './vscodeFixture';
 import { expectReadableFlowchart } from './diagramAssertions';
 
+type ScrollProbeWindow = Window & {
+  __omvScrollProbe?: {
+    reads: number;
+    original: typeof Element.prototype.getBoundingClientRect;
+    previousToc: Element;
+  };
+};
+
 test(
   'limits very large search results and restores original content',
   { tag: '@stress' },
@@ -221,6 +229,91 @@ test('live edits update the active preview and preserve scroll position', async 
   await expect
     .poll(() => scroller.evaluate((element) => element.scrollTop))
     .toBeLessThan(before + 100);
+});
+
+test('toggling scroll sync stops marker measurements and preserves heading navigation', async ({
+  vscode
+}) => {
+  await writeFile(
+    join(vscode.workspace, 'journey.md'),
+    '# Scroll settings\n\n' + Array.from(
+      { length: 80 },
+      (_, i) => `## Section ${i}\n\nLong document paragraph ${i}.\n`
+    ).join('\n')
+  );
+  const preview = await vscode.openMarkdown('journey.md');
+  const tocButtons = preview.locator('.omv-toc button');
+  await expect(tocButtons).toHaveCount(81);
+  await preview.evaluate(() => {
+    const probe = {
+      reads: 0,
+      original: Element.prototype.getBoundingClientRect,
+      previousToc: document.querySelector('.omv-toc button')!
+    };
+    (window as ScrollProbeWindow).__omvScrollProbe = probe;
+    Element.prototype.getBoundingClientRect = function () {
+      if (this.hasAttribute('data-source-line')) probe.reads += 1;
+      return probe.original.call(this);
+    };
+  });
+
+  const measureScroll = () => preview.evaluate(async () => {
+    const probe = (window as ScrollProbeWindow).__omvScrollProbe!;
+    const scroller = document.querySelector<HTMLElement>('.omv-preview-scroll')!;
+    probe.reads = 0;
+    const start = performance.now();
+    let moved = false;
+    // Exercise successive scroll frames past the existing 200/300 ms feedback
+    // suppression windows, so a temporary suppression cannot pass the off case.
+    do {
+      const before = scroller.scrollTop;
+      scroller.scrollTop = before < 1000 ? 1400 : 400;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      moved ||= scroller.scrollTop !== before;
+    } while (performance.now() - start < 350);
+    // Deliver the final scroll event and its scheduled mapping.
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+    return { reads: probe.reads, moved };
+  });
+  const toggleSync = async () => {
+    await preview.evaluate(() => {
+      (window as ScrollProbeWindow).__omvScrollProbe!.previousToc =
+        document.querySelector('.omv-toc button')!;
+    });
+    await vscode.command('Offline Markdown Preview: Toggle Scroll Sync');
+    // Configuration changes render the document again. Contents are replaced
+    // only after enhancement finishes, so wait for that completed render.
+    await expect.poll(() => preview.evaluate(() =>
+      (window as ScrollProbeWindow).__omvScrollProbe!.previousToc.isConnected
+    )).toBe(false);
+    await expect(tocButtons).toHaveCount(81);
+  };
+
+  try {
+    await expect.poll(async () => (await measureScroll()).reads).toBeGreaterThan(0);
+
+    await toggleSync();
+    expect(await measureScroll()).toEqual({ reads: 0, moved: true });
+
+    const scroller = preview.locator('.omv-preview-scroll');
+    const beforeHeading = await scroller.evaluate((element) => element.scrollTop);
+    const heading = preview.locator('.omv-toc button[data-heading-id="section-60"]');
+    await heading.focus();
+    await heading.press('Enter');
+    await expect(heading).toBeFocused();
+    await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(beforeHeading + 500);
+
+    await toggleSync();
+    await expect.poll(async () => (await measureScroll()).reads).toBeGreaterThan(0);
+  } finally {
+    await preview.evaluate(() => {
+      const probeWindow = window as ScrollProbeWindow;
+      Element.prototype.getBoundingClientRect = probeWindow.__omvScrollProbe!.original;
+      delete probeWindow.__omvScrollProbe;
+    });
+  }
 });
 
 test('diagram controls support named buttons and keyboard panning', async ({

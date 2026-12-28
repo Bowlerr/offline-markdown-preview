@@ -87,6 +87,7 @@ function createPreviewPanelTestContext(options: {
   activeEditorPath?: string;
   activeEditorLanguageId?: string;
   autoOpenPreview?: boolean;
+  scrollSync?: boolean;
   quickPickLabel?: string;
   openDialogPath?: string;
   saveDialogPath?: string;
@@ -251,6 +252,9 @@ function createPreviewPanelTestContext(options: {
     },
     getConfiguration: vi.fn(() => ({
       get<T>(key: string, defaultValue: T): T {
+        if (key === 'scrollSync') {
+          return (options.scrollSync ?? true) as T;
+        }
         if (key === 'preview.autoOpen') {
           return (options.autoOpenPreview ?? false) as T;
         }
@@ -397,6 +401,7 @@ function createPreviewPanelTestContext(options: {
     changeTextDocument: textDocumentChange.fire,
     changeConfiguration: configurationChange.fire,
     changeActiveTextEditor: activeEditorChange.fire,
+    changeVisibleRanges: visibleRangesChange.fire,
     closeTextDocument: textDocumentClose.fire,
     createTextEditor,
     fsMock,
@@ -613,6 +618,69 @@ describe('PreviewController panel lifecycle', () => {
 
     expect(renderNow).toHaveBeenCalledTimes(1);
     expect(vscodeMock.window.createWebviewPanel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PreviewController scroll sync', () => {
+  it('gates editor scroll with current settings before the enabling render runs', async () => {
+    vi.useFakeTimers();
+    const options = {
+      workspaceFolderPaths: ['/workspace-a'],
+      activeEditorPath: '/workspace-a/doc.md',
+      scrollSync: false
+    };
+    const { module, changeVisibleRanges, changeConfiguration, vscodeMock } =
+      await loadPreviewPanelTestModule(options);
+    const controller = new module.PreviewController({
+      extensionUri: Uri.file('/extension'),
+      globalStorageUri: Uri.file('/global-storage')
+    } as any);
+    const postMessage = vi.fn();
+    const renderNow = vi.fn().mockResolvedValue(undefined);
+    (controller as any).panel = { webview: { postMessage } };
+    (controller as any).renderNow = renderNow;
+    const event = {
+      textEditor: vscodeMock.window.activeTextEditor,
+      visibleRanges: [{ start: { line: 0 } }]
+    };
+
+    changeVisibleRanges(event);
+    expect(postMessage).not.toHaveBeenCalled();
+
+    options.scrollSync = true;
+    changeConfiguration({ affectsConfiguration: () => true });
+    changeVisibleRanges(event);
+    expect(renderNow).not.toHaveBeenCalled();
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'editorScroll', percent: 0, line: 0, source: 'extension'
+    });
+
+    await vi.runAllTimersAsync();
+    expect(renderNow).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])('toggles scroll sync from %s at the supported workspace scope', async (scrollSync) => {
+    const { module, update, vscodeMock } = await loadPreviewPanelTestModule({
+      workspaceFolderPaths: ['/workspace-a'],
+      activeEditorPath: '/workspace-a/doc.md',
+      scrollSync
+    });
+    const controller = new module.PreviewController({
+      extensionUri: Uri.file('/extension'),
+      globalStorageUri: Uri.file('/global-storage')
+    } as any);
+
+    await controller.toggleScrollSync();
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith(
+      'scrollSync',
+      !scrollSync,
+      vscodeMock.ConfigurationTarget.Workspace
+    );
+    expect(vscodeMock.window.showInformationMessage).toHaveBeenCalledWith(
+      `Offline Markdown Viewer scroll sync: ${!scrollSync ? 'On' : 'Off'}`
+    );
   });
 });
 

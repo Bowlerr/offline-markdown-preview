@@ -10,6 +10,7 @@ interface LineMarkerMetric {
 }
 
 export class ScrollSyncController {
+  private enabled = false;
   private ignoreScrollUntil = 0;
   private raf = 0;
   private markerCache:
@@ -42,7 +43,17 @@ export class ScrollSyncController {
     });
   }
 
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (!enabled && this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+  }
+
   applyEditorScroll(percent: number, line?: number): void {
+    // The host gates these messages with current settings; the rendered setting
+    // can still be stale while a configuration-triggered render is pending.
     const max = Math.max(0, this.scroller.scrollHeight - this.scroller.clientHeight);
     this.ignoreScrollUntil = performance.now() + 200;
     const mappedScrollTop = Number.isInteger(line) ? this.estimateScrollTopForLine(line as number) : undefined;
@@ -62,9 +73,11 @@ export class ScrollSyncController {
   }
 
   private onScroll(): void {
-    if (performance.now() < this.ignoreScrollUntil) return;
+    if (!this.enabled || performance.now() < this.ignoreScrollUntil) return;
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(() => {
+      this.raf = 0;
+      if (!this.enabled) return;
       const max = Math.max(1, this.scroller.scrollHeight - this.scroller.clientHeight);
       const percent = Math.min(1, Math.max(0, this.scroller.scrollTop / max));
       const line = this.estimateLineAtScrollTop(this.scroller.scrollTop);
