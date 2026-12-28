@@ -401,6 +401,7 @@ function createPreviewPanelTestContext(options: {
     changeTextDocument: textDocumentChange.fire,
     changeConfiguration: configurationChange.fire,
     changeActiveTextEditor: activeEditorChange.fire,
+    changeVisibleRanges: visibleRangesChange.fire,
     closeTextDocument: textDocumentClose.fire,
     createTextEditor,
     fsMock,
@@ -621,6 +622,43 @@ describe('PreviewController panel lifecycle', () => {
 });
 
 describe('PreviewController scroll sync', () => {
+  it('gates editor scroll with current settings before the enabling render runs', async () => {
+    vi.useFakeTimers();
+    const options = {
+      workspaceFolderPaths: ['/workspace-a'],
+      activeEditorPath: '/workspace-a/doc.md',
+      scrollSync: false
+    };
+    const { module, changeVisibleRanges, changeConfiguration, vscodeMock } =
+      await loadPreviewPanelTestModule(options);
+    const controller = new module.PreviewController({
+      extensionUri: Uri.file('/extension'),
+      globalStorageUri: Uri.file('/global-storage')
+    } as any);
+    const postMessage = vi.fn();
+    const renderNow = vi.fn().mockResolvedValue(undefined);
+    (controller as any).panel = { webview: { postMessage } };
+    (controller as any).renderNow = renderNow;
+    const event = {
+      textEditor: vscodeMock.window.activeTextEditor,
+      visibleRanges: [{ start: { line: 0 } }]
+    };
+
+    changeVisibleRanges(event);
+    expect(postMessage).not.toHaveBeenCalled();
+
+    options.scrollSync = true;
+    changeConfiguration({ affectsConfiguration: () => true });
+    changeVisibleRanges(event);
+    expect(renderNow).not.toHaveBeenCalled();
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'editorScroll', percent: 0, line: 0, source: 'extension'
+    });
+
+    await vi.runAllTimersAsync();
+    expect(renderNow).toHaveBeenCalledTimes(1);
+  });
+
   it.each([true, false])('toggles scroll sync from %s at the supported workspace scope', async (scrollSync) => {
     const { module, update, vscodeMock } = await loadPreviewPanelTestModule({
       workspaceFolderPaths: ['/workspace-a'],

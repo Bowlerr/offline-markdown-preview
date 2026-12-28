@@ -59,11 +59,10 @@ afterEach(() => {
 });
 
 describe('ScrollSyncController', () => {
-  it('does no scheduling or geometry work before sync is enabled', () => {
+  it('does no preview-scroll scheduling or geometry work before sync is enabled', () => {
     const fixture = createScrollFixture();
 
     for (let i = 0; i < 60; i += 1) fixture.scroll();
-    fixture.controller.applyEditorScroll(0.9, 10);
     fixture.flushFrame();
 
     expect(fixture.requestFrame).not.toHaveBeenCalled();
@@ -82,7 +81,6 @@ describe('ScrollSyncController', () => {
 
     fixture.controller.setEnabled(false);
     fixture.scroll();
-    fixture.controller.applyEditorScroll(0.9, 10);
     fixture.flushFrame();
 
     expect(fixture.cancelFrame).toHaveBeenCalledWith(1);
@@ -93,6 +91,24 @@ describe('ScrollSyncController', () => {
     expect(fixture.marker.getBoundingClientRect).not.toHaveBeenCalled();
     expect(fixture.scroller.scrollTop).toBe(100);
     expect(fixture.postPreviewScroll).not.toHaveBeenCalled();
+  });
+
+  it('accepts host-approved editor scrolling before the rendered setting enables sync', () => {
+    const fixture = createScrollFixture();
+    fixture.controller.setEnabled(false);
+
+    fixture.controller.applyEditorScroll(0.9, 10);
+
+    expect(fixture.scroller.scrollTop).toBe(200);
+    expect(fixture.marker.getBoundingClientRect).toHaveBeenCalledTimes(1);
+    fixture.scroll();
+    fixture.flushFrame();
+    expect(fixture.requestFrame).not.toHaveBeenCalled();
+    expect(fixture.postPreviewScroll).not.toHaveBeenCalled();
+
+    fixture.controller.setEnabled(true);
+    expect(fixture.scroller.scrollTop).toBe(200);
+    expect(fixture.marker.getBoundingClientRect).toHaveBeenCalledTimes(1);
   });
 
   it('resumes source-line mapping after sync is re-enabled', () => {

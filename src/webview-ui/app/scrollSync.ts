@@ -52,7 +52,8 @@ export class ScrollSyncController {
   }
 
   applyEditorScroll(percent: number, line?: number): void {
-    if (!this.enabled) return;
+    // The host gates these messages with current settings; the rendered setting
+    // can still be stale while a configuration-triggered render is pending.
     const max = Math.max(0, this.scroller.scrollHeight - this.scroller.clientHeight);
     this.ignoreScrollUntil = performance.now() + 200;
     const mappedScrollTop = Number.isInteger(line) ? this.estimateScrollTopForLine(line as number) : undefined;
