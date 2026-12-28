@@ -87,6 +87,7 @@ function createPreviewPanelTestContext(options: {
   activeEditorPath?: string;
   activeEditorLanguageId?: string;
   autoOpenPreview?: boolean;
+  scrollSync?: boolean;
   quickPickLabel?: string;
   openDialogPath?: string;
   saveDialogPath?: string;
@@ -251,6 +252,9 @@ function createPreviewPanelTestContext(options: {
     },
     getConfiguration: vi.fn(() => ({
       get<T>(key: string, defaultValue: T): T {
+        if (key === 'scrollSync') {
+          return (options.scrollSync ?? true) as T;
+        }
         if (key === 'preview.autoOpen') {
           return (options.autoOpenPreview ?? false) as T;
         }
@@ -613,6 +617,32 @@ describe('PreviewController panel lifecycle', () => {
 
     expect(renderNow).toHaveBeenCalledTimes(1);
     expect(vscodeMock.window.createWebviewPanel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PreviewController scroll sync', () => {
+  it.each([true, false])('toggles scroll sync from %s at the supported workspace scope', async (scrollSync) => {
+    const { module, update, vscodeMock } = await loadPreviewPanelTestModule({
+      workspaceFolderPaths: ['/workspace-a'],
+      activeEditorPath: '/workspace-a/doc.md',
+      scrollSync
+    });
+    const controller = new module.PreviewController({
+      extensionUri: Uri.file('/extension'),
+      globalStorageUri: Uri.file('/global-storage')
+    } as any);
+
+    await controller.toggleScrollSync();
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith(
+      'scrollSync',
+      !scrollSync,
+      vscodeMock.ConfigurationTarget.Workspace
+    );
+    expect(vscodeMock.window.showInformationMessage).toHaveBeenCalledWith(
+      `Offline Markdown Viewer scroll sync: ${!scrollSync ? 'On' : 'Off'}`
+    );
   });
 });
 

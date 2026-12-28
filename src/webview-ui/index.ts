@@ -130,7 +130,6 @@ const scrollSync = new ScrollSyncController(
   renderer.getContentElement(),
   {
     postPreviewScroll(percent, line) {
-      if (!lastRender?.settings.scrollSync) return;
       vscode.postMessage({ type: 'previewScroll', percent, line });
     }
   }
@@ -360,6 +359,7 @@ function flushSearch(): void {
 
 function queueRender(message: RenderPayload): Promise<void> {
   lastRender = message;
+  scrollSync.setEnabled(message.settings.scrollSync);
   pendingRender = message;
   if (!renderWork) {
     renderWork = renderPending().finally(() => { renderWork = undefined; });

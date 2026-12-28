@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.8
+
+- Fix Toggle Scroll Sync failing in workspaces when VS Code rejects folder-scoped changes
+- Stop source-marker measurements while scroll sync is disabled, cancel pending scroll work when it is turned off, and preserve heading navigation
+- Update Mermaid's bundled utility dependency and development tooling to address newly reported security advisories
+- Refresh packaging and TypeScript lint tooling to remove vulnerable legacy parser dependencies
+
 ## 0.5.7
 
 - Add a Sponsor link to the Marketplace page and the extension's page in VS Code

@@ -694,15 +694,10 @@ export class PreviewController implements vscode.Disposable {
       editor?.document.uri
     );
     const current = cfg.get<boolean>('scrollSync', true);
-    const hasFolder = editor
-      ? Boolean(vscode.workspace.getWorkspaceFolder(editor.document.uri))
-      : false;
     await cfg.update(
       'scrollSync',
       !current,
-      hasFolder
-        ? vscode.ConfigurationTarget.WorkspaceFolder
-        : vscode.ConfigurationTarget.Workspace
+      vscode.ConfigurationTarget.Workspace
     );
     void vscode.window.showInformationMessage(
       `Offline Markdown Viewer scroll sync: ${!current ? 'On' : 'Off'}`
